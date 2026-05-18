@@ -13,6 +13,8 @@ htmlcov/
 .venv/
 venv/
 env/
+.worktrees
+.worktrees/
 
 # Local env files
 .env
@@ -33,4 +35,3 @@ dist/
 # OS
 Thumbs.db
 .DS_Store
-
