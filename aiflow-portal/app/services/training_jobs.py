@@ -67,6 +67,11 @@ def get_training_job(db: Session, job_id: UUID) -> TrainingJob | None:
     return db.scalar(statement)
 
 
+def list_training_jobs(db: Session, limit: int = 100) -> list[TrainingJob]:
+    statement = select(TrainingJob).order_by(TrainingJob.created_at.desc()).limit(limit)
+    return list(db.scalars(statement))
+
+
 def update_training_job_status(
     db: Session,
     job: TrainingJob,

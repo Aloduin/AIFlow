@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.dataset import Dataset, DatasetVersion
@@ -21,6 +22,11 @@ def create_dataset(db: Session, payload: DatasetCreate) -> Dataset:
     db.commit()
     db.refresh(dataset)
     return dataset
+
+
+def list_datasets(db: Session, limit: int = 100) -> list[Dataset]:
+    statement = select(Dataset).order_by(Dataset.created_at.desc()).limit(limit)
+    return list(db.scalars(statement))
 
 
 def create_dataset_version(db: Session, payload: DatasetVersionCreate) -> DatasetVersion:

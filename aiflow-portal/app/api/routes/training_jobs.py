@@ -1,20 +1,33 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUserDep
 from app.core.audit import audit_success
 from app.core.database import get_db
+from app.schemas.common import Page
 from app.schemas.training_job import TrainingJobCreate, TrainingJobRead, TrainingJobStatusUpdate
 from app.services.training_jobs import (
     create_training_job,
     get_training_job,
+    list_training_jobs,
     update_training_job_status,
 )
 
 router = APIRouter(prefix="/training-jobs", tags=["training-jobs"])
+
+
+@router.get("", response_model=Page[TrainingJobRead])
+def list_training_jobs_route(
+    user: CurrentUserDep,
+    db: Annotated[Session, Depends(get_db)],
+    limit: int = Query(100, ge=1, le=500),
+):
+    _ = user
+    items = list_training_jobs(db, limit=limit)
+    return Page(items=items, limit=limit, count=len(items))
 
 
 @router.post("", response_model=TrainingJobRead)

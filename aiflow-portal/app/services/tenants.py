@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.tenant import Tenant
@@ -21,4 +22,9 @@ def create_tenant(db: Session, payload: TenantCreate, created_by=None) -> Tenant
     db.commit()
     db.refresh(tenant)
     return tenant
+
+
+def list_tenants(db: Session, limit: int = 100) -> list[Tenant]:
+    statement = select(Tenant).order_by(Tenant.created_at.desc()).limit(limit)
+    return list(db.scalars(statement))
 
