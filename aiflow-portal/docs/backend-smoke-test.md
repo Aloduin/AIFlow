@@ -79,6 +79,13 @@ POST  /api/models
 PATCH /api/models/<model_id>/status
 ```
 
+Dataset transfer closure:
+
+```text
+POST /api/upload-sessions/<session_id>/verify
+POST /api/downloads/presigned-get
+```
+
 Expected audit actions:
 
 ```text
@@ -87,4 +94,7 @@ model.register
 model.status.update
 model.approve
 model.archive
+dataset.upload.verify
+dataset.upload.fail
+dataset.download_url.create
 ```
