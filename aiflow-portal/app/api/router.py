@@ -4,6 +4,7 @@ from app.api.routes import (
     audit_events,
     datasets,
     health,
+    integrations,
     projects,
     runtimes,
     tenants,
@@ -20,3 +21,4 @@ api_router.include_router(datasets.router)
 api_router.include_router(upload_sessions.router)
 api_router.include_router(runtimes.router)
 api_router.include_router(training_jobs.router)
+api_router.include_router(integrations.router)
