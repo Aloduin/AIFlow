@@ -1,5 +1,12 @@
 # Local Verification
 
+## Local services
+
+- PostgreSQL: `postgresql+psycopg://root:123456@localhost:5432/aiflow`
+- RustFS endpoint: `http://localhost:9000`
+- RustFS console: `http://localhost:9001`
+- RustFS bucket: `ai-platform`
+
 ## Start dependencies
 
 ```bash
