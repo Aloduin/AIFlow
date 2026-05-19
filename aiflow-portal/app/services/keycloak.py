@@ -13,3 +13,9 @@ class KeycloakClient:
             response = await client.get(self.openid_configuration_url())
             response.raise_for_status()
             return response.json()["jwks_uri"]
+
+    async def get_jwks(self) -> dict:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.get(await self.get_jwks_uri())
+            response.raise_for_status()
+            return response.json()

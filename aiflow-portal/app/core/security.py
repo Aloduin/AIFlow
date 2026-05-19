@@ -32,6 +32,34 @@ def user_from_claims(claims: dict[str, Any]) -> CurrentUser:
     )
 
 
+def validate_claims(claims: dict[str, Any], *, issuer: str, audience: str) -> dict[str, Any]:
+    if claims.get("iss") != issuer:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token issuer")
+
+    token_audience = claims.get("aud")
+    if isinstance(token_audience, list):
+        valid_audience = audience in token_audience
+    else:
+        valid_audience = token_audience == audience
+
+    if not valid_audience:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token audience")
+
+    return claims
+
+
+def decode_and_validate_token(
+    token: str,
+    *,
+    key: str | dict,
+    algorithms: list[str],
+    issuer: str,
+    audience: str,
+) -> CurrentUser:
+    claims = jwt.decode(token, key, algorithms=algorithms, audience=audience, issuer=issuer)
+    return user_from_claims(claims)
+
+
 def decode_unverified_for_mvp(token: str) -> dict[str, Any]:
     return jwt.get_unverified_claims(token)
 
@@ -48,8 +76,11 @@ def get_current_user(
     except JWTError as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token") from exc
 
-    audience = claims.get("aud")
-    if settings.app_env != "test" and audience != settings.keycloak_audience:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token audience")
+    if settings.app_env != "test":
+        validate_claims(
+            claims,
+            issuer=settings.keycloak_issuer_url,
+            audience=settings.keycloak_audience,
+        )
 
     return user_from_claims(claims)
