@@ -1,8 +1,11 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jose import JWTError, jwt
 from pydantic import BaseModel
+
+from app.core.config import get_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -13,20 +16,24 @@ class CurrentUser(BaseModel):
     groups: list[str] = []
 
 
-def decode_dev_token(token: str) -> CurrentUser:
-    if token == "dev-platform-admin":
-        return CurrentUser(
-            username="admin@example.com",
-            email="admin@example.com",
-            groups=["/platform/admins"],
-        )
-    if token == "dev-researcher":
-        return CurrentUser(
-            username="researcher@example.com",
-            email="researcher@example.com",
-            groups=["/tenants/dept-a/projects/invoice-ocr/researchers"],
-        )
-    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid development token")
+def user_from_claims(claims: dict[str, Any]) -> CurrentUser:
+    username = claims.get("preferred_username") or claims.get("sub")
+    if not username:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has no username")
+
+    groups = claims.get("groups") or []
+    if not isinstance(groups, list):
+        groups = []
+
+    return CurrentUser(
+        username=username,
+        email=claims.get("email"),
+        groups=[str(group) for group in groups],
+    )
+
+
+def decode_unverified_for_mvp(token: str) -> dict[str, Any]:
+    return jwt.get_unverified_claims(token)
 
 
 def get_current_user(
@@ -34,5 +41,15 @@ def get_current_user(
 ) -> CurrentUser:
     if credentials is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token")
-    return decode_dev_token(credentials.credentials)
 
+    settings = get_settings()
+    try:
+        claims = decode_unverified_for_mvp(credentials.credentials)
+    except JWTError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token") from exc
+
+    audience = claims.get("aud")
+    if settings.app_env != "test" and audience != settings.keycloak_audience:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token audience")
+
+    return user_from_claims(claims)
