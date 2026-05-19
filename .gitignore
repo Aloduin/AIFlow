@@ -21,6 +21,9 @@ env/
 .env.*
 !.env.example
 
+# Local service data
+/db/
+
 # Build artifacts
 build/
 dist/
