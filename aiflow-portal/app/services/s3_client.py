@@ -3,6 +3,10 @@ import boto3
 from app.core.config import get_settings
 
 
+def normalize_s3_key(key: str) -> str:
+    return key.replace("\\", "/").lstrip("/")
+
+
 def get_s3_client():
     settings = get_settings()
     return boto3.client(
@@ -26,4 +30,11 @@ def create_presigned_put_url(
         Params=params,
         ExpiresIn=expires_in,
     )
+
+
+def bucket_exists() -> bool:
+    settings = get_settings()
+    client = get_s3_client()
+    buckets = client.list_buckets().get("Buckets", [])
+    return any(bucket["Name"] == settings.s3_bucket for bucket in buckets)
 

@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.runtime import RuntimeEnvironment
@@ -26,4 +27,9 @@ def create_runtime_environment(
     db.commit()
     db.refresh(runtime)
     return runtime
+
+
+def list_runtime_environments(db: Session, limit: int = 100) -> list[RuntimeEnvironment]:
+    statement = select(RuntimeEnvironment).order_by(RuntimeEnvironment.created_at.desc()).limit(limit)
+    return list(db.scalars(statement))
 

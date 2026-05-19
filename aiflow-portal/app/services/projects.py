@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.project import Project
@@ -27,4 +28,9 @@ def create_project(db: Session, payload: ProjectCreate, created_by=None) -> Proj
     db.commit()
     db.refresh(project)
     return project
+
+
+def list_projects(db: Session, limit: int = 100) -> list[Project]:
+    statement = select(Project).order_by(Project.created_at.desc()).limit(limit)
+    return list(db.scalars(statement))
 
