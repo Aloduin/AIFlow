@@ -24,6 +24,12 @@ class UploadUrlRead(BaseModel):
     expires_in: int
 
 
+class UploadCompleteRequest(BaseModel):
+    manifest_json: dict
+    file_count: int
+    total_bytes: int
+
+
 class UploadSessionRead(BaseModel):
     id: UUID
     dataset_version_id: UUID

@@ -1,20 +1,26 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUserDep
 from app.core.audit import audit_success
 from app.core.database import get_db
 from app.schemas.upload_session import (
+    UploadCompleteRequest,
     UploadSessionCreate,
     UploadSessionRead,
     UploadUrlRead,
     UploadUrlRequest,
 )
 from app.services.s3_client import create_presigned_put_url
-from app.services.upload_sessions import create_upload_session
+from app.services.upload_sessions import (
+    complete_upload_session,
+    create_upload_session,
+    ensure_object_key_in_prefix,
+    get_upload_session,
+)
 
 router = APIRouter(prefix="/upload-sessions", tags=["upload-sessions"])
 
@@ -44,7 +50,17 @@ def create_upload_url_route(
     user: CurrentUserDep,
     db: Annotated[Session, Depends(get_db)],
 ):
-    _ = session_id
+    session = get_upload_session(db, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Upload session not found")
+    try:
+        ensure_object_key_in_prefix(
+            object_key=payload.object_key,
+            target_prefix=session.target_prefix,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     url = create_presigned_put_url(payload.object_key, payload.content_type)
     audit_success(
         db,
@@ -55,3 +71,29 @@ def create_upload_url_route(
         metadata={"content_type": payload.content_type},
     )
     return UploadUrlRead(url=url, fields=None, expires_in=3600)
+
+
+@router.post("/{session_id}/complete", response_model=UploadSessionRead)
+def complete_upload_session_route(
+    session_id: UUID,
+    payload: UploadCompleteRequest,
+    user: CurrentUserDep,
+    db: Annotated[Session, Depends(get_db)],
+):
+    session = get_upload_session(db, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Upload session not found")
+
+    completed = complete_upload_session(db, session, payload)
+    audit_success(
+        db,
+        user,
+        action="dataset.upload.complete",
+        resource_type="upload_session",
+        resource_id=str(completed.id),
+        metadata={
+            "file_count": payload.file_count,
+            "total_bytes": payload.total_bytes,
+        },
+    )
+    return completed
