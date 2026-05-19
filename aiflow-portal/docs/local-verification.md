@@ -54,3 +54,5 @@ Expected:
 ```text
 True
 ```
+
+For the full backend checklist, see [Backend Smoke Test](backend-smoke-test.md).
