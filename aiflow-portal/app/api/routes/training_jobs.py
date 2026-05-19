@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -6,8 +7,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import CurrentUserDep
 from app.core.audit import audit_success
 from app.core.database import get_db
-from app.schemas.training_job import TrainingJobCreate, TrainingJobRead
-from app.services.training_jobs import create_training_job
+from app.schemas.training_job import TrainingJobCreate, TrainingJobRead, TrainingJobStatusUpdate
+from app.services.training_jobs import (
+    create_training_job,
+    get_training_job,
+    update_training_job_status,
+)
 
 router = APIRouter(prefix="/training-jobs", tags=["training-jobs"])
 
@@ -36,3 +41,37 @@ def create_training_job_route(
         },
     )
     return job
+
+
+@router.patch("/{job_id}/status", response_model=TrainingJobRead)
+def update_training_job_status_route(
+    job_id: UUID,
+    payload: TrainingJobStatusUpdate,
+    user: CurrentUserDep,
+    db: Annotated[Session, Depends(get_db)],
+):
+    job = get_training_job(db, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="training job not found")
+
+    previous_status = job.status
+    try:
+        updated = update_training_job_status(db, job, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    audit_success(
+        db,
+        user,
+        action="job.status.update",
+        resource_type="training_job",
+        resource_id=str(updated.id),
+        project_id=updated.project_id,
+        metadata={
+            "from_status": previous_status,
+            "to_status": updated.status,
+            "mlflow_run_id": updated.mlflow_run_id,
+            "log_url": updated.log_url,
+        },
+    )
+    return updated

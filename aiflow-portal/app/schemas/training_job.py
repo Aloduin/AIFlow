@@ -21,6 +21,12 @@ class TrainingJobCreate(BaseModel):
     memory_limit: str | None = None
 
 
+class TrainingJobStatusUpdate(BaseModel):
+    status: str
+    mlflow_run_id: str | None = None
+    log_url: str | None = None
+
+
 class TrainingJobRead(BaseModel):
     id: UUID
     project_id: UUID
