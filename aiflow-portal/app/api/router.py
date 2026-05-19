@@ -5,6 +5,7 @@ from app.api.routes import (
     datasets,
     health,
     integrations,
+    models,
     project_memberships,
     projects,
     runtimes,
@@ -23,4 +24,5 @@ api_router.include_router(datasets.router)
 api_router.include_router(upload_sessions.router)
 api_router.include_router(runtimes.router)
 api_router.include_router(training_jobs.router)
+api_router.include_router(models.router)
 api_router.include_router(integrations.router)
