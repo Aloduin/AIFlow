@@ -30,6 +30,10 @@ class UploadCompleteRequest(BaseModel):
     total_bytes: int
 
 
+class UploadVerifyRequest(BaseModel):
+    manifest_json: dict | None = None
+
+
 class UploadSessionRead(BaseModel):
     id: UUID
     dataset_version_id: UUID
