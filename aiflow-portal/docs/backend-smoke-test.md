@@ -61,3 +61,30 @@ Expected:
 ```json
 {"status":"ok","service":"aiflow-portal"}
 ```
+
+## New MVP Endpoints
+
+Project membership management:
+
+```text
+GET  /api/project-memberships?project_id=<uuid>
+POST /api/project-memberships
+```
+
+Registered model management:
+
+```text
+GET   /api/models?project_id=<uuid>
+POST  /api/models
+PATCH /api/models/<model_id>/status
+```
+
+Expected audit actions:
+
+```text
+project.member.add
+model.register
+model.status.update
+model.approve
+model.archive
+```
