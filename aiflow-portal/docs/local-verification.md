@@ -9,6 +9,12 @@
 
 ## Start dependencies
 
+Create a local environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
 ```bash
 docker compose up -d postgres redis
 ```
@@ -35,4 +41,16 @@ Expected:
 
 ```json
 {"status":"ok","service":"aiflow-portal"}
+```
+
+## Check RustFS bucket
+
+```bash
+uv run python -c "from app.services.s3_client import bucket_exists; print(bucket_exists())"
+```
+
+Expected:
+
+```text
+True
 ```
