@@ -10,3 +10,6 @@ uv run pytest
 uv run uvicorn app.main:app --reload
 ```
 
+## Verification
+
+See `docs/local-verification.md`.
